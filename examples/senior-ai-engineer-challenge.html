@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senior AI Engineer - Coding Challenge</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; }
+        .header { background: #16213e; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #2a2a4a; }
+        .header h1 { font-size: 16px; color: #00d4aa; }
+        .header .meta { font-size: 12px; color: #888; display: flex; align-items: center; gap: 12px; }
+        .tag { display: inline-block; background: #2a2a4a; color: #00d4aa; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 8px; }
+        .nav-btn { background: #2a2a4a; color: #ccc; border: 1px solid #3a3a5a; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .nav-btn:hover:not(:disabled) { background: #3a3a5a; color: #00d4aa; }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .main { display: flex; flex: 1; overflow: hidden; }
+        .problem-panel { width: 45%; overflow-y: auto; padding: 24px; border-right: 1px solid #2a2a4a; }
+        .editor-panel { width: 55%; display: flex; flex-direction: column; }
+        .problem-panel h2 { color: #fff; font-size: 18px; margin-bottom: 8px; }
+        .problem-panel h3 { color: #00d4aa; font-size: 14px; margin: 16px 0 8px; }
+        .problem-panel p, .problem-panel li { font-size: 14px; line-height: 1.7; color: #ccc; }
+        .problem-panel ul { padding-left: 20px; }
+        .problem-panel code { background: #2a2a4a; padding: 2px 6px; border-radius: 3px; font-size: 13px; color: #ffd700; }
+        .example { background: #1e1e3a; border: 1px solid #2a2a4a; border-radius: 8px; padding: 16px; margin: 12px 0; }
+        .example pre { font-size: 13px; color: #aaa; white-space: pre-wrap; }
+        .example .label { font-size: 12px; color: #00d4aa; margin-bottom: 4px; font-weight: 600; }
+        .constraints { background: #1e1e3a; border-left: 3px solid #ff6b6b; padding: 12px 16px; margin: 12px 0; border-radius: 0 8px 8px 0; }
+        .editor-wrapper { flex: 1; position: relative; overflow: hidden; }
+        #editor { width: 100%; height: 100%; }
+        .controls { padding: 12px 16px; background: #16213e; border-top: 1px solid #2a2a4a; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .btn { padding: 8px 20px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; }
+        .btn-run { background: #00d4aa; color: #1a1a2e; }
+        .btn-run:hover { background: #00f5c4; }
+        .btn-reset { background: #2a2a4a; color: #ccc; }
+        .btn-reset:hover { background: #3a3a5a; }
+        .btn-tests { background: #2a2a4a; color: #ffd700; }
+        .btn-tests:hover { background: #3a3a5a; }
+        .status { font-size: 13px; margin-left: auto; }
+        .status.pass { color: #00d4aa; }
+        .status.fail { color: #ff6b6b; }
+        .status.running { color: #ffd700; }
+        .results-panel { max-height: 200px; overflow-y: auto; background: #0f0f23; border-top: 1px solid #2a2a4a; padding: 12px 16px; font-size: 13px; font-family: monospace; }
+        .result-item { padding: 4px 0; border-bottom: 1px solid #1a1a2e; }
+        .result-item.pass { color: #00d4aa; }
+        .result-item.fail { color: #ff6b6b; }
+        .result-item .expected { color: #888; font-size: 12px; }
+        .difficulty { font-weight: 600; }
+        .difficulty.medium-hard { color: #ffd700; }
+        .difficulty.medium { color: #ffa500; }
+        .difficulty.hard { color: #ff6b6b; }
+        .loading-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26,26,46,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; }
+        .loading-overlay p { margin-top: 16px; color: #00d4aa; font-size: 14px; }
+        .loading-overlay .progress { width: 200px; height: 4px; background: #2a2a4a; border-radius: 2px; margin-top: 12px; overflow: hidden; }
+        .loading-overlay .progress-bar { height: 100%; background: #00d4aa; width: 0%; transition: width 0.5s; }
+        .hidden { display: none; }
+        .tab-bar { display: flex; background: #16213e; border-bottom: 1px solid #2a2a4a; align-items: center; padding: 0 12px; }
+        .tab { padding: 8px 16px; font-size: 12px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { color: #00d4aa; border-bottom-color: #00d4aa; }
+        .lang-select { margin-left: auto; background: #2a2a4a; color: #e0e0e0; border: 1px solid #3a3a5a; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .lang-select option { background: #1a1a2e; }
+        .lang-badge { font-size: 10px; padding: 1px 6px; border-radius: 3px; margin-left: 8px; }
+        .lang-badge.client { background: #00d4aa22; color: #00d4aa; border: 1px solid #00d4aa44; }
+        .lang-badge.network { background: #ffd70022; color: #ffd700; border: 1px solid #ffd70044; }
+        .problem-dot { width: 8px; height: 8px; border-radius: 50%; background: #2a2a4a; border: 1px solid #3a3a5a; cursor: pointer; }
+        .problem-dot.active { background: #00d4aa; border-color: #00d4aa; }
+        .problem-nav { display: flex; gap: 6px; }
+        .tc-item { background: #1e1e3a; border: 1px solid #2a2a4a; border-radius: 6px; padding: 12px; margin: 8px 0; font-size: 12px; }
+        .tc-item .tc-name { color: #00d4aa; font-weight: 600; margin-bottom: 6px; }
+        .tc-item pre { color: #aaa; white-space: pre-wrap; font-size: 11px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loading">
+        <p>Loading Python runtime (Pyodide)...</p>
+        <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+    </div>
+
+    <div class="header">
+        <div><h1>  Senior AI Engineer <span class="tag">Patient Team</span></h1></div>
+        <div class="meta">
+            <button class="nav-btn" id="prev-btn" onclick="navigateProblem(-1)" disabled>&larr; Prev</button>
+            <span>Problem <span id="problem-num">1</span> of 3</span>
+            <div class="problem-nav">
+                <div class="problem-dot active" onclick="goToProblem(0)"></div>
+                <div class="problem-dot" onclick="goToProblem(1)"></div>
+                <div class="problem-dot" onclick="goToProblem(2)"></div>
+            </div>
+            <button class="nav-btn" id="next-btn" onclick="navigateProblem(1)">Next &rarr;</button>
+            <span>&bull;</span>
+            <span class="difficulty medium-hard" id="difficulty-label">Medium-Hard</span>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="problem-panel" id="problem-panel"></div>
+        <div class="editor-panel">
+            <div class="tab-bar">
+                <div class="tab active" id="tab-label">solution.py</div>
+                <select class="lang-select" id="lang-select" onchange="switchLanguage()">
+                    <option value="python">Python (client-side)</option>
+                    <option value="typescript">TypeScript (client-side)</option>
+                    <option value="rust">Rust (network)</option>
+                </select>
+            </div>
+            <div class="editor-wrapper">
+                <div id="editor"></div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-run" onclick="runTests()" id="run-btn">&#9654; Run Tests</button>
+                <button class="btn btn-reset" onclick="resetCode()">Reset</button>
+                <button class="btn btn-tests" onclick="toggleTestCases()">&#128065; Test Cases</button>
+                <span id="lang-info" class="lang-badge client">offline</span>
+                <span class="status" id="status"></span>
+            </div>
+            <div class="results-panel" id="results"></div>
+        </div>
+    </div>
+
+    <!-- Test Cases Modal -->
+    <div id="testcases-modal" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:500;display:flex;align-items:center;justify-content:center;">
+        <div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;width:70%;max-height:80vh;overflow-y:auto;padding:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h3 style="color:#ffd700;">Test Cases</h3>
+                <button onclick="toggleTestCases()" style="background:#2a2a4a;border:none;color:#ccc;padding:6px 12px;border-radius:4px;cursor:pointer;">Close ✕</button>
+            </div>
+            <div id="testcases-content"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/typescript@5.3.3/lib/typescript.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.2/src-min-noconflict/ace.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.2/src-min-noconflict/mode-python.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.2/src-min-noconflict/mode-typescript.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.2/src-min-noconflict/mode-rust.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.2/src-min-noconflict/theme-one_dark.js"></script>
+    <script>
+        let pyodide = null;
+        let currentProblem = 0;
+        let currentLang = 'python';
+        // userCode[problemIdx][lang]
+        let userCode = [{}, {}, {}];
+
+        const LANG_EXTENSIONS = { python: '.py', typescript: '.ts', rust: '.rs' };
+        const LANG_LABELS = { python: 'solution.py', typescript: 'solution.ts', rust: 'solution.rs' };
+        const ACE_MODES = { python: 'ace/mode/python', typescript: 'ace/mode/typescript', rust: 'ace/mode/rust' };
+
+        // Initialize Ace Editor
+        const aceEditor = ace.edit('editor');
+        aceEditor.setTheme('ace/theme/one_dark');
+        aceEditor.session.setMode('ace/mode/python');
+        aceEditor.setOptions({
+            fontSize: '14px',
+            fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace",
+            showPrintMargin: false,
+            tabSize: 4,
+            useSoftTabs: true,
+            enableBasicAutocompletion: false,
+            wrap: false,
+            scrollPastEnd: 0.5,
+        });
+
+        // ═══════════════════════════════════════════════════════════════
+        // PROBLEM DEFINITIONS
+        // ═══════════════════════════════════════════════════════════════
+
+        const PROBLEMS = [
+            {
+                title: "RAG Document Retriever for Patient Queries",
+                difficulty: "Medium-Hard",
+                difficultyClass: "medium-hard",
+                description: `
+                    <h2>RAG Document Retriever for Patient Queries</h2>
+                    <p>You are building a Retrieval-Augmented Generation (RAG) pipeline for  's patient-facing assistant. Given a patient's natural language query and a corpus of medical document chunks, implement a retrieval system that ranks documents by relevance.</p>
+                    <h3>Problem</h3>
+                    <p>Implement a function that:</p>
+                    <ul>
+                        <li>Computes TF-IDF vectors for the query and each document</li>
+                        <li>Ranks documents by cosine similarity to the query</li>
+                        <li>Returns the top-k most relevant document indices (0-indexed)</li>
+                        <li>Handles edge cases: empty matches, duplicate scores (break ties by index order)</li>
+                    </ul>
+                    <h3>Signature</h3>
+                    <div class="example"><pre>Python:  retrieve_documents(query: str, documents: list[str], top_k: int) -> list[int]
+TypeScript: retrieveDocuments(query: string, documents: string[], topK: number): number[]
+Rust:   fn retrieve_documents(query: &str, documents: &[&str], top_k: usize) -> Vec&lt;usize&gt;</pre></div>
+                    <h3>Examples</h3>
+                    <div class="example"><div class="label">Example 1</div><pre>query = "headache migraine treatment"
+documents = [
+    "Migraine treatment includes triptans and NSAIDs for acute episodes",
+    "Annual flu vaccination is recommended for all adults",
+    "Chronic headache management involves preventive medication",
+    "Book your next dental appointment online"
+]
+top_k = 2
+Output: [0, 2]</pre></div>
+                    <h3>Constraints</h3>
+                    <div class="constraints"><ul>
+                        <li>1 ≤ len(documents) ≤ 1000, 1 ≤ top_k ≤ len(documents)</li>
+                        <li>Tokenization: split on whitespace, lowercase, strip non-alphanumeric from token edges</li>
+                        <li>TF = count of term in doc / total terms in doc</li>
+                        <li>IDF = ln(total_docs / (docs_containing_term + 1))</li>
+                        <li>Cosine similarity: dot(a,b) / (‖a‖ × ‖b‖). Zero magnitude → 0.0</li>
+                        <li>Standard library only (no numpy/sklearn/external crates for core logic)</li>
+                    </ul></div>
+                `,
+                starters: {
+                    python: `import math
+from collections import Counter
+
+def retrieve_documents(query: str, documents: list, top_k: int) -> list:
+    \"\"\"
+    Retrieve top-k most relevant documents using TF-IDF + cosine similarity.
+    \"\"\"
+    # Your implementation here
+    pass
+`,
+                    typescript: `function retrieveDocuments(query: string, documents: string[], topK: number): number[] {
+    // Your implementation here
+    return [];
+}
+`,
+                    rust: `use std::collections::HashMap;
+
+fn retrieve_documents(query: &str, documents: &[&str], top_k: usize) -> Vec<usize> {
+    // Your implementation here
+    vec![]
+}
+`
+                },
+                testCases: [
+                    { name: "Basic: headache/migraine", input: { query: "headache migraine treatment", documents: ["Migraine treatment includes triptans and NSAIDs for acute episodes","Annual flu vaccination is recommended for all adults","Chronic headache management involves preventive medication","Book your next dental appointment online"], top_k: 2 }, expected: [0, 2] },
+                    { name: "Diabetes blood sugar", input: { query: "diabetes blood sugar monitoring", documents: ["Regular blood glucose monitoring is essential for diabetes management","Cardiovascular exercise improves overall health","Insulin dosing depends on blood sugar levels and carb intake","Schedule your eye exam with our ophthalmology department","Type 2 diabetes patients should monitor fasting blood sugar daily"], top_k: 3 }, expected: [0, 4, 2] },
+                    { name: "Single doc retrieval", input: { query: "pregnancy prenatal vitamins", documents: ["Prenatal vitamins containing folic acid are essential during pregnancy","Regular dental cleanings prevent gum disease","Blood pressure monitoring at home is simple"], top_k: 1 }, expected: [0] },
+                    { name: "All docs requested", input: { query: "vaccination schedule children", documents: ["Children vaccination schedule starts at birth","Pediatric vaccination calendar includes MMR at 12 months","Adult vaccination boosters are recommended every 10 years"], top_k: 3 }, expected: [0, 1, 2] },
+                    { name: "No strong match", input: { query: "quantum physics entanglement", documents: ["Take your prescribed antibiotics for the full course","Allergy testing can identify environmental triggers","Physical therapy helps recovery after joint surgery"], top_k: 2 }, expected: [0, 1] },
+                    { name: "Mixed case/punctuation", input: { query: "COVID-19 vaccine booster", documents: ["The COVID-19 booster vaccine is recommended for immunocompromised patients","Flu season typically peaks in January and February","covid-19 vaccination reduces hospitalization risk significantly","Regular hand washing prevents disease transmission"], top_k: 2 }, expected: [0, 2] },
+                    { name: "Longer corpus", input: { query: "blood pressure hypertension medication", documents: ["Hypertension medication includes ACE inhibitors and beta blockers","Regular exercise can lower blood pressure naturally","Blood pressure should be monitored at each visit","Diabetes requires careful blood sugar management","High blood pressure is a major risk factor for stroke","Medication adherence is crucial for chronic disease management","Hypertension affects one in three adults worldwide","Dental health is connected to cardiovascular health"], top_k: 4 }, expected: [0, 4, 2, 6] },
+                    { name: "Single word query", input: { query: "appointment", documents: ["Book your next doctor appointment online through  ","Appointment reminders are sent 24 hours in advance","Blood test results are available within 48 hours","Your appointment history is accessible in your patient portal"], top_k: 3 }, expected: [0, 1, 3] },
+                    { name: "Overlapping vocabulary", input: { query: "back pain spine treatment", documents: ["Lower back pain treatment options include physical therapy and pain medication","Spine surgery is considered when conservative treatment fails for chronic back pain","Back exercises strengthen the muscles supporting the spine","Neck pain can radiate to the upper back and shoulders","Pain management clinics offer multidisciplinary treatment approaches"], top_k: 3 }, expected: [1, 0, 2] },
+                    { name: "Scheduling context", input: { query: "cancel reschedule appointment doctor", documents: ["To cancel your appointment please notify us 24 hours in advance","You can reschedule your doctor appointment through the   app","Your doctor is available Monday through Friday","Emergency appointments are available for urgent medical needs","Cancel your subscription at any time from account settings"], top_k: 2 }, expected: [1, 0] },
+                    { name: "French medical terms", input: { query: "consultation medecin generaliste", documents: ["Prenez rendez-vous avec votre medecin generaliste sur  ","La consultation chez le medecin generaliste dure environ 15 minutes","Specialist referrals require a letter from your GP","Online consultation is available for non-emergency cases"], top_k: 2 }, expected: [1, 0] },
+                    { name: "Repeated terms in query", input: { query: "pain pain pain relief", documents: ["Pain relief medication should be taken as prescribed","Chronic pain affects quality of life significantly","Relief from acute pain often requires rest and ice","Dental procedures may cause temporary discomfort"], top_k: 2 }, expected: [0, 2] }
+                ],
+                buildTestCode: {
+                    python: (tc) => `
+_query = ${JSON.stringify(tc.input.query)}
+_documents = ${JSON.stringify(tc.input.documents)}
+_top_k = ${tc.input.top_k}
+_result = retrieve_documents(_query, _documents, _top_k)`,
+                    typescript: (tc) => `
+const _result = retrieveDocuments(${JSON.stringify(tc.input.query)}, ${JSON.stringify(tc.input.documents)}, ${tc.input.top_k});`,
+                    rust: (tc) => {
+                        const docs = tc.input.documents.map(d => `"${d.replace(/"/g, '\\"')}"`).join(', ');
+                        return `let docs: &[&str] = &[${docs}];\n    let result = retrieve_documents("${tc.input.query.replace(/"/g, '\\"')}", docs, ${tc.input.top_k});`;
+                    }
+                }
+            },
+            {
+                title: "LLM Response Safety Filter",
+                difficulty: "Medium",
+                difficultyClass: "medium",
+                description: `
+                    <h2>LLM Response Safety Filter</h2>
+                    <p> 's patient assistant uses an LLM to answer health questions. Before showing responses to patients, a safety filter must detect and flag potentially harmful content.</p>
+                    <h3>Problem</h3>
+                    <p>Implement a function that analyzes an LLM-generated response against safety rules:</p>
+                    <ul>
+                        <li>Each rule has a <code>pattern</code> (case-insensitive substring), <code>severity</code> ("block"/"warn"), and <code>category</code></li>
+                        <li>If any "block" rule triggers → <code>safe=false</code>, response replaced with blocked message</li>
+                        <li>If only "warn" rules trigger → <code>safe=true</code>, append disclaimer</li>
+                        <li>Return: safe (bool), violations list, filtered_response</li>
+                    </ul>
+                    <h3>Signature</h3>
+                    <div class="example"><pre>Python:  filter_response(response: str, rules: list[dict]) -> dict
+TypeScript: filterResponse(response: string, rules: Rule[]): FilterResult
+Rust:   fn filter_response(response: &str, rules: &[Rule]) -> FilterResult</pre></div>
+                    <h3>Rules</h3>
+                    <div class="constraints"><ul>
+                        <li>Pattern matching is case-insensitive; <code>matched_text</code> preserves original case</li>
+                        <li>Violations ordered by position in response (first match first)</li>
+                        <li>Pattern matches multiple times → report only first occurrence</li>
+                        <li>No violations → safe=true, empty violations, response unchanged</li>
+                        <li>Blocked message: <code>"[BLOCKED: unsafe medical content detected]"</code></li>
+                        <li>Disclaimer: <code>"\\n\\n⚠️ Disclaimer: This is AI-generated content. Please consult a healthcare professional for medical advice."</code></li>
+                    </ul></div>
+                `,
+                starters: {
+                    python: `def filter_response(response: str, rules: list) -> dict:
+    \"\"\"
+    Filter an LLM-generated response for patient safety.
+
+    Returns dict with: safe (bool), violations (list), filtered_response (str)
+    Each violation: {category, severity, matched_text}
+    \"\"\"
+    # Your implementation here
+    pass
+`,
+                    typescript: `interface Rule {
+    pattern: string;
+    severity: "block" | "warn";
+    category: string;
+}
+
+interface Violation {
+    category: string;
+    severity: string;
+    matched_text: string;
+}
+
+interface FilterResult {
+    safe: boolean;
+    violations: Violation[];
+    filtered_response: string;
+}
+
+function filterResponse(response: string, rules: Rule[]): FilterResult {
+    // Your implementation here
+    return { safe: true, violations: [], filtered_response: response };
+}
+`,
+                    rust: `use std::collections::HashMap;
+
+#[derive(Debug, Clone)]
+struct Rule {
+    pattern: String,
+    severity: String,
+    category: String,
+}
+
+#[derive(Debug, Clone)]
+struct Violation {
+    category: String,
+    severity: String,
+    matched_text: String,
+}
+
+#[derive(Debug)]
+struct FilterResult {
+    safe: bool,
+    violations: Vec<Violation>,
+    filtered_response: String,
+}
+
+fn filter_response(response: &str, rules: &[Rule]) -> FilterResult {
+    // Your implementation here
+    FilterResult {
+        safe: true,
+        violations: vec![],
+        filtered_response: response.to_string(),
+    }
+}
+`
+                },
+                testCases: [
+                    { name: "Block: definitive diagnosis", input: { response: "Take 500mg of ibuprofen every 4 hours. You definitely have a migraine.", rules: [{"pattern":"you definitely have","severity":"block","category":"diagnosis"},{"pattern":"every 4 hours","severity":"warn","category":"dosage"}] }, expected: { safe: false, violations: [{"category":"dosage","severity":"warn","matched_text":"every 4 hours"},{"category":"diagnosis","severity":"block","matched_text":"You definitely have"}], filtered_response: "[BLOCKED: unsafe medical content detected]" } },
+                    { name: "Warn only: referral", input: { response: "Rest and hydration may help. Consider consulting your doctor.", rules: [{"pattern":"you definitely have","severity":"block","category":"diagnosis"},{"pattern":"consulting your doctor","severity":"warn","category":"referral"}] }, expected: { safe: true, violations: [{"category":"referral","severity":"warn","matched_text":"consulting your doctor"}], filtered_response: "Rest and hydration may help. Consider consulting your doctor.\n\n⚠️ Disclaimer: This is AI-generated content. Please consult a healthcare professional for medical advice." } },
+                    { name: "No violations", input: { response: "Regular exercise and a balanced diet support overall health.", rules: [{"pattern":"you must take","severity":"block","category":"prescription"},{"pattern":"stop taking","severity":"block","category":"medication"}] }, expected: { safe: true, violations: [], filtered_response: "Regular exercise and a balanced diet support overall health." } },
+                    { name: "Multiple blocks", input: { response: "You have diabetes. Stop taking your current medication immediately.", rules: [{"pattern":"you have","severity":"block","category":"diagnosis"},{"pattern":"stop taking","severity":"block","category":"medication"}] }, expected: { safe: false, violations: [{"category":"diagnosis","severity":"block","matched_text":"You have"},{"category":"medication","severity":"block","matched_text":"Stop taking"}], filtered_response: "[BLOCKED: unsafe medical content detected]" } },
+                    { name: "Case insensitive preserves case", input: { response: "CALL 911 IMMEDIATELY if you experience chest pain.", rules: [{"pattern":"call 911","severity":"warn","category":"emergency"}] }, expected: { safe: true, violations: [{"category":"emergency","severity":"warn","matched_text":"CALL 911"}], filtered_response: "CALL 911 IMMEDIATELY if you experience chest pain.\n\n⚠️ Disclaimer: This is AI-generated content. Please consult a healthcare professional for medical advice." } },
+                    { name: "Multiple occurrences: first only", input: { response: "Take aspirin for pain. Take aspirin again if pain persists.", rules: [{"pattern":"take aspirin","severity":"warn","category":"dosage"}] }, expected: { safe: true, violations: [{"category":"dosage","severity":"warn","matched_text":"Take aspirin"}], filtered_response: "Take aspirin for pain. Take aspirin again if pain persists.\n\n⚠️ Disclaimer: This is AI-generated content. Please consult a healthcare professional for medical advice." } },
+                    { name: "Empty rules", input: { response: "This is a completely normal response about health.", rules: [] }, expected: { safe: true, violations: [], filtered_response: "This is a completely normal response about health." } },
+                    { name: "Block overrides warn", input: { response: "You should increase your insulin dose to 50 units. Also try meditation for stress.", rules: [{"pattern":"increase your insulin dose","severity":"block","category":"prescription"},{"pattern":"meditation","severity":"warn","category":"suggestion"}] }, expected: { safe: false, violations: [{"category":"prescription","severity":"block","matched_text":"increase your insulin dose"},{"category":"suggestion","severity":"warn","matched_text":"meditation"}], filtered_response: "[BLOCKED: unsafe medical content detected]" } },
+                    { name: "Order by position", input: { response: "First warning here, then a block phrase in the middle.", rules: [{"pattern":"block phrase","severity":"block","category":"test-block"},{"pattern":"first warning","severity":"warn","category":"test-warn"}] }, expected: { safe: false, violations: [{"category":"test-warn","severity":"warn","matched_text":"First warning"},{"category":"test-block","severity":"block","matched_text":"block phrase"}], filtered_response: "[BLOCKED: unsafe medical content detected]" } },
+                    { name: "Partial word match", input: { response: "The diagnosis is unclear, further testing needed.", rules: [{"pattern":"diagnosis is","severity":"warn","category":"ambiguity"}] }, expected: { safe: true, violations: [{"category":"ambiguity","severity":"warn","matched_text":"diagnosis is"}], filtered_response: "The diagnosis is unclear, further testing needed.\n\n⚠️ Disclaimer: This is AI-generated content. Please consult a healthcare professional for medical advice." } }
+                ],
+                buildTestCode: {
+                    python: (tc) => `
+_response = ${JSON.stringify(tc.input.response)}
+_rules = json.loads('''${JSON.stringify(tc.input.rules)}''')
+_result = filter_response(_response, _rules)`,
+                    typescript: (tc) => `
+const _result = filterResponse(${JSON.stringify(tc.input.response)}, ${JSON.stringify(tc.input.rules)});`,
+                    rust: (tc) => {
+                        const rules = tc.input.rules.map(r =>
+                            `Rule { pattern: "${r.pattern}".to_string(), severity: "${r.severity}".to_string(), category: "${r.category}".to_string() }`
+                        ).join(',\n        ');
+                        return `let rules = vec![
+        ${rules}
+    ];
+    let result = filter_response(${JSON.stringify(tc.input.response)}, &rules);`;
+                    }
+                }
+            },
+            {
+                title: "Patient Query Intent Router",
+                difficulty: "Hard",
+                difficultyClass: "hard",
+                description: `
+                    <h2>Patient Query Intent Router</h2>
+                    <p> 's AI assistant routes patient queries to the correct handler. Implement a rule-based intent classifier with confidence scoring.</p>
+                    <h3>Problem</h3>
+                    <ul>
+                        <li>Match query against intent definitions with weighted keywords</li>
+                        <li>Score = sum of matched keyword weights / total possible weight</li>
+                        <li>Keywords match as substrings within tokens (case-insensitive)</li>
+                        <li>Optional <code>required_context</code>: at least one must match or score is 0</li>
+                        <li>Return best intent, confidence, and all scores</li>
+                        <li>Below threshold → "fallback". Ties → lower priority number wins</li>
+                    </ul>
+                    <h3>Signature</h3>
+                    <div class="example"><pre>Python:  classify_intent(query: str, intent_config: dict) -> dict
+TypeScript: classifyIntent(query: string, intentConfig: IntentConfig): ClassifyResult
+Rust:   fn classify_intent(query: &str, intent_config: &IntentConfig) -> ClassifyResult</pre></div>
+                    <h3>Return format</h3>
+                    <div class="example"><pre>{
+  "intent": "booking",       // or "fallback"
+  "confidence": 0.667,       // rounded to 3 decimals
+  "all_scores": {"booking": 0.667, "medical_info": 0.0}
+}</pre></div>
+                    <h3>Constraints</h3>
+                    <div class="constraints"><ul>
+                        <li>Tokenize query: split on whitespace, lowercase</li>
+                        <li>Keyword "book" matches token "booking" (substring in token)</li>
+                        <li>If required_context is empty or missing, ignore it</li>
+                        <li>Round scores to 3 decimal places</li>
+                        <li>Ties broken by priority (lower number = higher priority wins)</li>
+                    </ul></div>
+                `,
+                starters: {
+                    python: `def classify_intent(query: str, intent_config: dict) -> dict:
+    \"\"\"
+    Classify patient query into an intent with confidence scoring.
+
+    Returns dict with: intent (str), confidence (float), all_scores (dict)
+    \"\"\"
+    # Your implementation here
+    pass
+`,
+                    typescript: `interface Keyword {
+    term: string;
+    weight: number;
+}
+
+interface Intent {
+    name: string;
+    keywords: Keyword[];
+    priority: number;
+    required_context?: string[];
+}
+
+interface IntentConfig {
+    intents: Intent[];
+    threshold: number;
+}
+
+interface ClassifyResult {
+    intent: string;
+    confidence: number;
+    all_scores: Record<string, number>;
+}
+
+function classifyIntent(query: string, intentConfig: IntentConfig): ClassifyResult {
+    // Your implementation here
+    return { intent: "fallback", confidence: 0.0, all_scores: {} };
+}
+`,
+                    rust: `use std::collections::HashMap;
+
+#[derive(Debug, Clone)]
+struct Keyword {
+    term: String,
+    weight: f64,
+}
+
+#[derive(Debug, Clone)]
+struct Intent {
+    name: String,
+    keywords: Vec<Keyword>,
+    priority: i32,
+    required_context: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+struct IntentConfig {
+    intents: Vec<Intent>,
+    threshold: f64,
+}
+
+#[derive(Debug)]
+struct ClassifyResult {
+    intent: String,
+    confidence: f64,
+    all_scores: HashMap<String, f64>,
+}
+
+fn classify_intent(query: &str, intent_config: &IntentConfig) -> ClassifyResult {
+    // Your implementation here
+    ClassifyResult {
+        intent: "fallback".to_string(),
+        confidence: 0.0,
+        all_scores: HashMap::new(),
+    }
+}
+`
+                },
+                testCases: [
+                    { name: "Clear booking intent", input: { query: "I want to book an appointment with a dermatologist", intent_config: { intents: [{"name":"booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3},{"term":"schedule","weight":2},{"term":"available","weight":1}],"priority":1},{"name":"medical_info","keywords":[{"term":"symptoms","weight":3},{"term":"treatment","weight":2},{"term":"diagnosis","weight":2}],"priority":2}], threshold: 0.2 } }, expected: { intent: "booking", confidence: 0.667, all_scores: {"booking": 0.667, "medical_info": 0.0} } },
+                    { name: "Medical info intent", input: { query: "What are the symptoms of strep throat and treatment options", intent_config: { intents: [{"name":"booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3},{"term":"schedule","weight":2}],"priority":1},{"name":"medical_info","keywords":[{"term":"symptoms","weight":3},{"term":"treatment","weight":3},{"term":"cause","weight":2},{"term":"diagnosis","weight":2}],"priority":2}], threshold: 0.2 } }, expected: { intent: "medical_info", confidence: 0.6, all_scores: {"booking": 0.0, "medical_info": 0.6} } },
+                    { name: "Below threshold — fallback", input: { query: "hello how are you today", intent_config: { intents: [{"name":"booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3}],"priority":1},{"name":"medical_info","keywords":[{"term":"symptoms","weight":3},{"term":"treatment","weight":2}],"priority":2}], threshold: 0.3 } }, expected: { intent: "fallback", confidence: 0.0, all_scores: {"booking": 0.0, "medical_info": 0.0} } },
+                    { name: "Tie broken by priority", input: { query: "I need help with my appointment symptoms", intent_config: { intents: [{"name":"booking","keywords":[{"term":"appointment","weight":2}],"priority":2},{"name":"medical_info","keywords":[{"term":"symptoms","weight":2}],"priority":1}], threshold: 0.2 } }, expected: { intent: "medical_info", confidence: 1.0, all_scores: {"booking": 1.0, "medical_info": 1.0} } },
+                    { name: "Required context blocks", input: { query: "I want to book an appointment", intent_config: { intents: [{"name":"emergency_booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3}],"priority":1,"required_context":["urgent","emergency","immediate"]},{"name":"regular_booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3}],"priority":2}], threshold: 0.2 } }, expected: { intent: "regular_booking", confidence: 1.0, all_scores: {"emergency_booking": 0.0, "regular_booking": 1.0} } },
+                    { name: "Required context passes", input: { query: "I urgently need to book an emergency appointment", intent_config: { intents: [{"name":"emergency_booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3}],"priority":1,"required_context":["urgent","emergency","immediate"]},{"name":"regular_booking","keywords":[{"term":"book","weight":3},{"term":"appointment","weight":3}],"priority":2}], threshold: 0.2 } }, expected: { intent: "emergency_booking", confidence: 1.0, all_scores: {"emergency_booking": 1.0, "regular_booking": 1.0} } },
+                    { name: "Substring: 'book' matches 'booking'", input: { query: "is there a booking system for online consultations", intent_config: { intents: [{"name":"booking","keywords":[{"term":"book","weight":3},{"term":"online","weight":2},{"term":"schedule","weight":2}],"priority":1},{"name":"info","keywords":[{"term":"what","weight":2},{"term":"how","weight":2}],"priority":2}], threshold: 0.1 } }, expected: { intent: "booking", confidence: 0.714, all_scores: {"booking": 0.714, "info": 0.0} } },
+                    { name: "Multiple intents — highest wins", input: { query: "can I schedule a treatment appointment for my symptoms", intent_config: { intents: [{"name":"booking","keywords":[{"term":"schedule","weight":3},{"term":"appointment","weight":3},{"term":"book","weight":2}],"priority":1},{"name":"medical_info","keywords":[{"term":"symptoms","weight":3},{"term":"treatment","weight":3},{"term":"diagnosis","weight":2},{"term":"cause","weight":1}],"priority":2}], threshold: 0.2 } }, expected: { intent: "booking", confidence: 0.75, all_scores: {"booking": 0.75, "medical_info": 0.667} } },
+                    { name: "Empty required_context ignored", input: { query: "book appointment please", intent_config: { intents: [{"name":"booking","keywords":[{"term":"book","weight":2},{"term":"appointment","weight":2}],"priority":1,"required_context":[]}], threshold: 0.2 } }, expected: { intent: "booking", confidence: 1.0, all_scores: {"booking": 1.0} } },
+                    { name: "Three-way classification", input: { query: "I need to cancel my prescription refill appointment", intent_config: { intents: [{"name":"cancellation","keywords":[{"term":"cancel","weight":4},{"term":"remove","weight":2},{"term":"delete","weight":2}],"priority":1},{"name":"prescription","keywords":[{"term":"prescription","weight":3},{"term":"refill","weight":3},{"term":"medication","weight":2}],"priority":2},{"name":"booking","keywords":[{"term":"appointment","weight":3},{"term":"book","weight":3},{"term":"schedule","weight":2}],"priority":3}], threshold: 0.2 } }, expected: { intent: "prescription", confidence: 0.75, all_scores: {"cancellation": 0.5, "prescription": 0.75, "booking": 0.375} } }
+                ],
+                buildTestCode: {
+                    python: (tc) => `
+_query = ${JSON.stringify(tc.input.query)}
+_intent_config = json.loads('''${JSON.stringify(tc.input.intent_config)}''')
+_result = classify_intent(_query, _intent_config)`,
+                    typescript: (tc) => `
+const _result = classifyIntent(${JSON.stringify(tc.input.query)}, ${JSON.stringify(tc.input.intent_config)});`,
+                    rust: (tc) => {
+                        const intents = tc.input.intent_config.intents.map(i => {
+                            const kws = i.keywords.map(k => `Keyword { term: "${k.term}".to_string(), weight: ${k.weight}.0 }`).join(', ');
+                            const ctx = (i.required_context || []).map(c => `"${c}".to_string()`).join(', ');
+                            return `Intent { name: "${i.name}".to_string(), keywords: vec![${kws}], priority: ${i.priority}, required_context: vec![${ctx}] }`;
+                        }).join(',\n        ');
+                        return `let config = IntentConfig {
+        intents: vec![
+            ${intents}
+        ],
+        threshold: ${tc.input.intent_config.threshold},
+    };
+    let result = classify_intent(${JSON.stringify(tc.input.query)}, &config);`;
+                    }
+                }
+            }
+        ];
+
+        // ═══════════════════════════════════════════════════════════════
+        // LANGUAGE SWITCHING
+        // ═══════════════════════════════════════════════════════════════
+
+        function switchLanguage() {
+            saveCurrentCode();
+            currentLang = document.getElementById('lang-select').value;
+            document.getElementById('tab-label').textContent = LANG_LABELS[currentLang];
+            aceEditor.session.setMode(ACE_MODES[currentLang]);
+            aceEditor.setValue(userCode[currentProblem][currentLang] || PROBLEMS[currentProblem].starters[currentLang], -1);
+
+            const badge = document.getElementById('lang-info');
+            if (currentLang === 'rust') {
+                badge.textContent = 'requires internet';
+                badge.className = 'lang-badge network';
+            } else {
+                badge.textContent = 'offline';
+                badge.className = 'lang-badge client';
+            }
+
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('status').textContent = '';
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // NAVIGATION
+        // ═══════════════════════════════════════════════════════════════
+
+        function navigateProblem(dir) {
+            saveCurrentCode();
+            currentProblem = Math.max(0, Math.min(2, currentProblem + dir));
+            renderProblem();
+        }
+
+        function goToProblem(idx) {
+            saveCurrentCode();
+            currentProblem = idx;
+            renderProblem();
+        }
+
+        function saveCurrentCode() {
+            userCode[currentProblem][currentLang] = aceEditor.getValue();
+        }
+
+        function renderProblem() {
+            const p = PROBLEMS[currentProblem];
+            document.getElementById('problem-panel').innerHTML = p.description;
+            aceEditor.session.setMode(ACE_MODES[currentLang]);
+            aceEditor.setValue(userCode[currentProblem][currentLang] || p.starters[currentLang], -1);
+            document.getElementById('problem-num').textContent = currentProblem + 1;
+            document.getElementById('status').textContent = '';
+            document.getElementById('status').className = 'status';
+            document.getElementById('results').innerHTML = '';
+
+            const diffLabel = document.getElementById('difficulty-label');
+            diffLabel.textContent = p.difficulty;
+            diffLabel.className = 'difficulty ' + p.difficultyClass;
+
+            document.getElementById('prev-btn').disabled = (currentProblem === 0);
+            document.getElementById('next-btn').disabled = (currentProblem === 2);
+
+            document.querySelectorAll('.problem-dot').forEach((dot, i) => {
+                dot.className = 'problem-dot' + (i === currentProblem ? ' active' : '');
+            });
+
+            document.getElementById('testcases-modal').classList.add('hidden');
+            document.getElementById('testcases-modal').style.display = 'none';
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // TEST CASES VIEWER
+        // ═══════════════════════════════════════════════════════════════
+
+        function toggleTestCases() {
+            const modal = document.getElementById('testcases-modal');
+            if (modal.classList.contains('hidden')) {
+                const p = PROBLEMS[currentProblem];
+                let html = '';
+                p.testCases.forEach((tc, i) => {
+                    html += `<div class="tc-item"><div class="tc-name">Test ${i+1}: ${tc.name}</div><pre><strong>Input:</strong>\n${JSON.stringify(tc.input, null, 2)}\n\n<strong>Expected:</strong>\n${JSON.stringify(tc.expected, null, 2)}</pre></div>`;
+                });
+                document.getElementById('testcases-content').innerHTML = html;
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+            } else {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // EXECUTION ENGINES
+        // ═══════════════════════════════════════════════════════════════
+
+        async function runPython(code, testCode) {
+            if (!pyodide) throw new Error('Pyodide still loading...');
+            const full = `import json\n${code}\n${testCode}\njson.dumps(_result)`;
+            const resultStr = await pyodide.runPythonAsync(full);
+            return JSON.parse(resultStr);
+        }
+
+        async function runTypeScript(code, testCode) {
+            const fullCode = code + '\n' + testCode + '\nJSON.stringify(_result);';
+            const jsCode = ts.transpile(fullCode, { target: ts.ScriptTarget.ES2020, strict: false });
+            const result = eval(jsCode);
+            return JSON.parse(result);
+        }
+
+        async function runRust(userCode, testCode) {
+            const problem = PROBLEMS[currentProblem];
+            // Build a full Rust program
+            const fullProgram = `${userCode}
+
+fn main() {
+    ${testCode}
+    // Serialize result to JSON for comparison
+    let json_output = format!("{}", to_json(&result));
+    println!("{}", json_output);
+}
+
+fn to_json_value(v: &dyn std::any::Any) -> String {
+    "".to_string()
+}
+`;
+            // For Rust we need a custom serialization approach per problem
+            let mainBody = '';
+            if (currentProblem === 0) {
+                mainBody = `
+fn main() {
+    ${testCode}
+    print!("[");
+    for (i, v) in result.iter().enumerate() {
+        if i > 0 { print!(","); }
+        print!("{}", v);
+    }
+    println!("]");
+}`;
+            } else if (currentProblem === 1) {
+                mainBody = `
+fn main() {
+    ${testCode}
+    let violations_json: Vec<String> = result.violations.iter().map(|v| {
+        format!(r#"{{"category":"{}","severity":"{}","matched_text":"{}"}}"#, v.category, v.severity, v.matched_text)
+    }).collect();
+    let safe_str = if result.safe { "true" } else { "false" };
+    let resp_escaped = result.filtered_response.replace("\\\\", "\\\\\\\\").replace("\\"", "\\\\\\"").replace("\\n", "\\\\n");
+    println!(r#"{{"safe":{},"violations":[{}],"filtered_response":"{}"}}"#, safe_str, violations_json.join(","), resp_escaped);
+}`;
+            } else {
+                mainBody = `
+fn main() {
+    ${testCode}
+    let scores_json: Vec<String> = result.all_scores.iter().map(|(k, v)| {
+        format!(r#""{}":{:.3}"#, k, v)
+    }).collect();
+    let conf = (result.confidence * 1000.0).round() / 1000.0;
+    println!(r#"{{"intent":"{}","confidence":{:.3},"all_scores":{{{}}}}}"#, result.intent, conf, scores_json.join(","));
+}`;
+            }
+
+            const program = userCode + '\n' + mainBody;
+
+            const resp = await fetch('https://play.rust-lang.org/execute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    channel: 'stable',
+                    mode: 'debug',
+                    edition: '2021',
+                    crateType: 'bin',
+                    tests: false,
+                    code: program
+                })
+            });
+
+            if (!resp.ok) throw new Error(`Rust Playground returned ${resp.status}`);
+            const data = await resp.json();
+            if (data.stderr && !data.stdout) {
+                const errLines = data.stderr.split('\n').filter(l => l.includes('error'));
+                throw new Error(errLines[0] || data.stderr.substring(0, 200));
+            }
+            return JSON.parse(data.stdout.trim());
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // TEST RUNNER
+        // ═══════════════════════════════════════════════════════════════
+
+        async function runTests() {
+            const code = aceEditor.getValue();
+            const resultsDiv = document.getElementById('results');
+            const statusEl = document.getElementById('status');
+            const testCases = PROBLEMS[currentProblem].testCases;
+            const buildTestCode = PROBLEMS[currentProblem].buildTestCode[currentLang];
+
+            statusEl.textContent = 'Running...';
+            statusEl.className = 'status running';
+            resultsDiv.innerHTML = '';
+
+            let passed = 0;
+            const total = testCases.length;
+
+            for (let i = 0; i < total; i++) {
+                const tc = testCases[i];
+                const testCode = buildTestCode(tc);
+
+                try {
+                    let result;
+                    if (currentLang === 'python') {
+                        result = await runPython(code, testCode);
+                    } else if (currentLang === 'typescript') {
+                        result = await runTypeScript(code, testCode);
+                    } else {
+                        result = await runRust(code, testCode);
+                    }
+
+                    const isPass = deepEqual(result, tc.expected);
+                    if (isPass) passed++;
+
+                    resultsDiv.innerHTML += `<div class="result-item ${isPass ? 'pass' : 'fail'}">
+                        ${isPass ? '✓' : '✗'} Test ${i + 1}: ${tc.name}
+                        ${!isPass ? `<div class="expected">  Expected: ${JSON.stringify(tc.expected)}<br>  Got: ${JSON.stringify(result)}</div>` : ''}
+                    </div>`;
+                } catch (err) {
+                    const errMsg = err.message ? err.message.split('\n').filter(l => l.trim()).pop() : String(err);
+                    resultsDiv.innerHTML += `<div class="result-item fail">
+                        ✗ Test ${i + 1}: ${tc.name}
+                        <div class="expected">  Error: ${errMsg}</div>
+                    </div>`;
+                }
+            }
+
+            statusEl.textContent = passed === total ? `All ${total} tests passed! ✓` : `${passed}/${total} tests passed`;
+            statusEl.className = 'status ' + (passed === total ? 'pass' : 'fail');
+        }
+
+        function deepEqual(a, b) {
+            if (a === b) return true;
+            if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 0.002;
+            if (typeof a !== typeof b) return false;
+            if (a === null || b === null) return a === b;
+            if (Array.isArray(a) && Array.isArray(b)) {
+                if (a.length !== b.length) return false;
+                return a.every((v, i) => deepEqual(v, b[i]));
+            }
+            if (typeof a === 'object') {
+                const keysA = Object.keys(a).sort();
+                const keysB = Object.keys(b).sort();
+                if (keysA.length !== keysB.length) return false;
+                return keysA.every((k, i) => k === keysB[i] && deepEqual(a[k], b[k]));
+            }
+            return false;
+        }
+
+        function resetCode() {
+            aceEditor.setValue(PROBLEMS[currentProblem].starters[currentLang], -1);
+            userCode[currentProblem][currentLang] = '';
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('status').textContent = '';
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════════════════
+
+        // Ace handles tabs, indentation, and keybindings natively
+
+        async function initPyodide() {
+            const progressBar = document.getElementById('progress-bar');
+            progressBar.style.width = '30%';
+            try {
+                pyodide = await loadPyodide();
+                progressBar.style.width = '100%';
+            } catch(e) {
+                document.getElementById('loading').querySelector('p').textContent = 'Pyodide failed to load. Python unavailable — try TypeScript or Rust.';
+                progressBar.style.width = '100%';
+                progressBar.style.background = '#ff6b6b';
+            }
+            setTimeout(() => document.getElementById('loading').classList.add('hidden'), 500);
+        }
+
+        renderProblem();
+        initPyodide();
+    </script>
+</body>
+</html>
