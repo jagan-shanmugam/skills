@@ -58,7 +58,7 @@ skills/
 └── mock-interviews/
     └── SKILL.md
 examples/
-└── doctolib-senior-ai-engineer-challenge.html
+└── senior-ai-engineer-challenge.html
 ```
 
 ## Adding More Skills
